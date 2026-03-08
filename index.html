@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MatBase — Raw Materials Inventory</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f5f3ef; --surface:#fff; --surface2:#edeae4;
+  --border:#d8d3ca; --border2:#c5bfb4;
+  --text:#1a1714; --text-dim:#7a7468;
+  --accent:#c8440a; --accent-dim:rgba(200,68,10,0.1); --accent-hover:#a83608;
+  --green:#1a7a4a; --green-dim:rgba(26,122,74,0.1);
+  --blue:#1a5c8a; --blue-dim:rgba(26,92,138,0.1);
+  --gold:#8a6c1a; --gold-dim:rgba(138,108,26,0.1);
+  --purple:#6b3fa0; --purple-dim:rgba(107,63,160,0.1);
+  --shadow:0 2px 12px rgba(0,0,0,0.08); --shadow-lg:0 8px 32px rgba(0,0,0,0.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* ── LOGIN ── */
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--text);position:fixed;inset:0;z-index:1000;}
+#login-screen::before{content:'';position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,0.04) 39px,rgba(255,255,255,0.04) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,0.04) 39px,rgba(255,255,255,0.04) 40px);}
+.login-box{position:relative;background:var(--surface);border-radius:6px;padding:48px;width:440px;box-shadow:var(--shadow-lg);}
+.login-logo{font-size:28px;font-weight:800;letter-spacing:-1px;margin-bottom:4px;}
+.login-logo span{color:var(--accent);}
+.login-sub{font-size:12px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:32px;}
+.role-selector{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:24px;}
+.role-btn{padding:10px 6px;border:1.5px solid var(--border);background:transparent;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;color:var(--text-dim);text-align:center;}
+.role-btn.active{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.role-btn:hover:not(.active){border-color:var(--border2);color:var(--text);}
+.field-group{margin-bottom:16px;}
+.field-group label{display:block;font-size:11px;font-family:'JetBrains Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;}
+.field-group input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:4px;font-family:'Syne',sans-serif;font-size:14px;background:var(--bg);color:var(--text);outline:none;transition:border-color 0.2s;}
+.field-group input:focus{border-color:var(--accent);}
+.login-btn{width:100%;padding:14px;background:var(--accent);color:white;border:none;border-radius:4px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;transition:background 0.2s,transform 0.1s;}
+.login-btn:hover{background:var(--accent-hover);}
+.login-btn:active{transform:scale(0.99);}
+.login-error{color:var(--accent);font-size:12px;font-family:'JetBrains Mono',monospace;margin-top:10px;display:none;}
+.default-creds{margin-top:24px;padding:14px;background:var(--bg);border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim);line-height:1.9;}
+.default-creds strong{color:var(--text);}
+
+/* ── TOPBAR ── */
+#app{display:none;min-height:100vh;}
+.topbar{background:var(--text);color:white;padding:0 32px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.topbar-logo{font-size:20px;font-weight:800;letter-spacing:-0.5px;}
+.topbar-logo span{color:var(--accent);}
+.topbar-right{display:flex;align-items:center;gap:16px;}
+.role-badge{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;padding:4px 10px;border-radius:2px;border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);}
+.role-badge.admin{border-color:var(--accent);color:#ff8c6a;}
+.role-badge.editor{border-color:#60a5fa;color:#60a5fa;}
+.role-badge.viewer{border-color:#6ee7b7;color:#6ee7b7;}
+.role-badge.consumer{border-color:#c084fc;color:#c084fc;}
+.logout-btn{background:transparent;border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.6);padding:6px 14px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;cursor:pointer;border-radius:2px;transition:all 0.2s;}
+.logout-btn:hover{border-color:white;color:white;}
+
+/* ── NAV TABS ── */
+.nav-tabs{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;display:flex;gap:0;}
+.nav-tab{padding:14px 22px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border:none;background:transparent;color:var(--text-dim);border-bottom:2px solid transparent;transition:all 0.2s;margin-bottom:-1px;}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:500;}
+.nav-tab.active.purple{color:var(--purple);border-bottom-color:var(--purple);}
+
+/* ── STATS ── */
+.stats-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 32px;display:flex;gap:28px;flex-wrap:wrap;}
+.stat{display:flex;flex-direction:column;gap:2px;}
+.stat-val{font-size:22px;font-weight:800;letter-spacing:-1px;}
+.stat-lbl{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);}
+
+/* ── TOOLBAR ── */
+.toolbar{padding:14px 32px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;}
+.toolbar-left{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1;}
+.toolbar-right{display:flex;gap:8px;flex-wrap:wrap;}
+.search-box{position:relative;flex:1;min-width:180px;max-width:300px;}
+.search-box input{width:100%;padding:8px 12px 8px 34px;border:1.5px solid var(--border);border-radius:4px;font-family:'Syne',sans-serif;font-size:13px;background:var(--surface);color:var(--text);outline:none;transition:border-color 0.2s;}
+.search-box input:focus{border-color:var(--accent);}
+.search-box::before{content:'⌕';position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:16px;pointer-events:none;}
+.filter-select{padding:8px 10px;border:1.5px solid var(--border);border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--surface);color:var(--text);cursor:pointer;outline:none;}
+.btn{padding:8px 16px;border-radius:4px;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all 0.2s;white-space:nowrap;}
+.btn-primary{background:var(--accent);color:white;}
+.btn-primary:hover{background:var(--accent-hover);}
+.btn-purple{background:var(--purple);color:white;}
+.btn-purple:hover{background:#5a2d8a;}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1.5px solid var(--border);}
+.btn-secondary:hover{border-color:var(--border2);}
+.btn-sm{padding:4px 9px;font-size:11px;}
+.btn-danger{background:#fff0ee;color:var(--accent);border:1.5px solid #ffd0c8;}
+.btn-danger:hover{background:#ffe0d8;}
+.btn-edit{background:var(--blue-dim);color:var(--blue);border:1.5px solid rgba(26,92,138,0.2);}
+.btn-edit:hover{background:rgba(26,92,138,0.18);}
+.btn-consume{background:var(--purple-dim);color:var(--purple);border:1.5px solid rgba(107,63,160,0.25);}
+.btn-consume:hover{background:rgba(107,63,160,0.18);}
+
+/* ── TABLE ── */
+.table-wrap{padding:0 32px 32px;overflow-x:auto;}
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:8px;overflow:hidden;box-shadow:var(--shadow);font-size:12.5px;}
+thead tr{background:var(--text);color:white;}
+thead th{padding:11px 13px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;font-weight:500;white-space:nowrap;cursor:pointer;user-select:none;transition:background 0.15s;}
+thead th:hover{background:rgba(255,255,255,0.1);}
+tbody tr{border-bottom:1px solid var(--border);transition:background 0.15s;animation:fadeIn 0.2s ease both;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#faf8f5;}
+tbody td{padding:11px 13px;vertical-align:middle;}
+.mat-code{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:var(--accent);}
+.po-code{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);}
+.store-tag{display:inline-block;padding:2px 7px;border-radius:2px;font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--surface2);color:var(--text-dim);border:1px solid var(--border);}
+.plant-tag{display:inline-block;padding:2px 7px;border-radius:2px;font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--blue-dim);color:var(--blue);border:1px solid rgba(26,92,138,0.2);}
+.qty-cell{font-weight:700;}
+.value-cell{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--green);}
+.action-btns{display:flex;gap:5px;}
+.empty-state{text-align:center;padding:64px 32px;color:var(--text-dim);}
+.empty-state .icon{font-size:40px;margin-bottom:12px;opacity:0.4;}
+.empty-state h3{font-size:18px;margin-bottom:6px;}
+.empty-state p{font-size:13px;font-family:'JetBrains Mono',monospace;}
+
+/* ── CONSUMER PANEL ── */
+#panel-consume{display:none;padding:28px 32px;}
+.consume-layout{display:grid;grid-template-columns:420px 1fr;gap:24px;align-items:start;}
+@media(max-width:900px){.consume-layout{grid-template-columns:1fr;}}
+
+.consume-form-card{background:var(--surface);border-radius:10px;border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;}
+.consume-form-header{background:var(--purple);padding:18px 24px;display:flex;align-items:center;gap:12px;}
+.consume-form-header h3{color:white;font-size:16px;font-weight:800;}
+.consume-form-header .icon{font-size:20px;}
+.consume-form-body{padding:22px 24px;}
+.form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+.form-group label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);}
+.form-group input,.form-group select,.form-group textarea{padding:9px 11px;border:1.5px solid var(--border);border-radius:4px;font-family:'Syne',sans-serif;font-size:13px;background:var(--bg);color:var(--text);outline:none;transition:border-color 0.2s;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--purple);}
+.form-group textarea{resize:vertical;min-height:72px;}
+.stock-preview{margin-top:4px;padding:8px 12px;background:var(--bg);border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);display:none;border:1px solid var(--border);}
+.stock-preview.visible{display:block;}
+.stock-preview .avail{font-weight:600;}
+.stock-preview .avail.ok{color:var(--green);}
+.stock-preview .avail.low{color:var(--gold);}
+.stock-preview .avail.out{color:var(--accent);}
+
+/* Log panel */
+.log-card{background:var(--surface);border-radius:10px;border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;}
+.log-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.log-header h3{font-size:15px;font-weight:700;}
+.log-search{position:relative;}
+.log-search input{padding:7px 12px 7px 30px;border:1.5px solid var(--border);border-radius:4px;font-family:'Syne',sans-serif;font-size:12px;background:var(--bg);color:var(--text);outline:none;width:200px;}
+.log-search input:focus{border-color:var(--purple);}
+.log-search::before{content:'⌕';position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:15px;pointer-events:none;}
+
+.log-table-wrap{overflow-x:auto;max-height:560px;overflow-y:auto;}
+.log-table{width:100%;border-collapse:collapse;font-size:12px;}
+.log-table thead tr{background:var(--text);color:white;position:sticky;top:0;}
+.log-table thead th{padding:10px 13px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;font-weight:500;white-space:nowrap;}
+.log-table tbody tr{border-bottom:1px solid var(--border);transition:background 0.15s;animation:fadeIn 0.2s ease both;}
+.log-table tbody tr:last-child{border-bottom:none;}
+.log-table tbody tr:hover{background:#faf8f5;}
+.log-table tbody td{padding:10px 13px;vertical-align:middle;}
+.reason-pill{display:inline-block;padding:2px 8px;border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:500;letter-spacing:0.5px;}
+.reason-maintenance{background:rgba(245,158,11,0.12);color:#92400e;border:1px solid rgba(245,158,11,0.25);}
+.reason-repair{background:rgba(239,68,68,0.1);color:#991b1b;border:1px solid rgba(239,68,68,0.2);}
+.reason-production{background:rgba(34,197,94,0.1);color:#14532d;border:1px solid rgba(34,197,94,0.2);}
+.reason-testing{background:rgba(59,130,246,0.1);color:#1e3a8a;border:1px solid rgba(59,130,246,0.2);}
+.reason-other{background:var(--surface2);color:var(--text-dim);border:1px solid var(--border);}
+.consumed-qty{font-weight:700;color:var(--accent);}
+.consumed-by{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--purple);}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(26,23,20,0.6);backdrop-filter:blur(4px);z-index:500;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:8px;width:620px;max-width:96vw;max-height:92vh;overflow-y:auto;box-shadow:var(--shadow-lg);animation:slideUp 0.25s ease;}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{padding:22px 28px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.modal-header h2{font-size:20px;font-weight:800;letter-spacing:-0.5px;}
+.modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-dim);line-height:1;padding:4px;}
+.modal-close:hover{color:var(--text);}
+.modal-body{padding:22px 28px;}
+.modal-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.modal-form-grid .full{grid-column:1/-1;}
+.modal-footer{padding:14px 28px 22px;display:flex;gap:10px;justify-content:flex-end;}
+
+/* ── IMPORT MODAL ── */
+.drop-zone{border:2px dashed var(--border);border-radius:8px;padding:44px 32px;text-align:center;cursor:pointer;transition:all 0.2s;}
+
+/* ── PAGINATION ── */
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:14px 32px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);flex-wrap:wrap;gap:8px;}
+.page-btns{display:flex;gap:4px;flex-wrap:wrap;}
+.page-btn{width:28px;height:28px;border:1.5px solid var(--border);background:var(--surface);border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;transition:all 0.15s;}
+.page-btn:hover{border-color:var(--accent);color:var(--accent);}
+.page-btn.active{background:var(--accent);border-color:var(--accent);color:white;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:white;padding:11px 18px;border-radius:6px;font-size:12px;font-family:'JetBrains Mono',monospace;z-index:9999;transform:translateY(80px);opacity:0;transition:all 0.3s;border-left:3px solid var(--accent);}
+.toast.show{transform:translateY(0);opacity:1;}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:640px){.topbar,.stats-bar,.toolbar,.table-wrap,.pagination{padding-left:16px;padding-right:16px} .modal-form-grid{grid-template-columns:1fr} .stats-bar{gap:18px} #panel-consume{padding:16px}}
+</style>
+</head>
+<body>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">Mat<span>Base</span></div>
+    <div class="login-sub">Engine Spares Inventory System</div>
+    <div class="role-selector">
+      <button class="role-btn active" onclick="selectRole('admin')">🔑 Admin</button>
+      <button class="role-btn" onclick="selectRole('editor')">✏️ Editor</button>
+      <button class="role-btn" onclick="selectRole('viewer')">👁 Viewer</button>
+      <button class="role-btn" onclick="selectRole('consumer')">🔧 Consumer</button>
+    </div>
+    <div class="field-group"><label>Username</label><input type="text" id="login-user" placeholder="Enter username"/></div>
+    <div class="field-group"><label>Password</label><input type="password" id="login-pass" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+    <button class="login-btn" onclick="doLogin()">Sign In →</button>
+    <div class="login-error" id="login-error">✕ Invalid credentials. Try again.</div>
+    <div class="default-creds">
+      <strong>Default Credentials</strong><br>
+      Admin &nbsp; — <strong>admin</strong> / <strong>admin123</strong><br>
+      Editor &nbsp;— <strong>editor</strong> / <strong>edit123</strong><br>
+      Viewer &nbsp;— <strong>viewer</strong> / <strong>view123</strong><br>
+      Consumer — <strong>consumer</strong> / <strong>use123</strong>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo">Mat<span>Base</span></div>
+    <div class="topbar-right">
+      <div class="role-badge" id="role-badge">admin</div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:rgba(255,255,255,0.5)" id="username-display">admin</span>
+      <button class="logout-btn" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- Nav tabs — shown based on role -->
+  <div class="nav-tabs" id="nav-tabs">
+    <button class="nav-tab active" id="tab-inventory" onclick="switchTab('inventory')">📦 Inventory</button>
+    <button class="nav-tab" id="tab-consume" onclick="switchTab('consume')" style="display:none">🔧 Consume Material</button>
+    <button class="nav-tab" id="tab-log" onclick="switchTab('log')">📋 Consumption Log</button>
+  </div>
+
+  <!-- ── INVENTORY PANEL ── -->
+  <div id="panel-inventory">
+    <div class="stats-bar">
+      <div class="stat"><div class="stat-val" style="color:var(--accent)" id="stat-total">0</div><div class="stat-lbl">Total Records</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--blue)" id="stat-plants">0</div><div class="stat-lbl">Plants</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--green)" id="stat-oems">0</div><div class="stat-lbl">OEM Suppliers</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--gold)" id="stat-value">—</div><div class="stat-lbl">Total Value</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--accent)" id="stat-low">0</div><div class="stat-lbl">Low Stock (≤5)</div></div>
+    </div>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="search-box"><input type="text" id="search-input" placeholder="Search code, description, OEM…" oninput="renderTable()"/></div>
+        <select class="filter-select" id="filter-plant" onchange="renderTable()"><option value="">All Plants</option></select>
+        <select class="filter-select" id="filter-store" onchange="renderTable()"><option value="">All Stores</option></select>
+        <select class="filter-select" id="sort-by" onchange="renderTable()">
+          <option value="code">Sort: Mat Code</option>
+          <option value="name">Sort: Description</option>
+          <option value="qty">Sort: Qty</option>
+          <option value="value">Sort: Value</option>
+          <option value="plant">Sort: Plant</option>
+        </select>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn btn-secondary" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn btn-secondary" id="import-btn" onclick="openImportModal()" style="display:none">⬆ Import CSV</button>
+        <button class="btn btn-primary" id="add-btn" onclick="openModal()" style="display:none">+ Add Material</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="setSortBy('code')">Mat Code</th>
+            <th onclick="setSortBy('name')">Material Description</th>
+            <th onclick="setSortBy('plant')">Plant</th>
+            <th>Store</th>
+            <th onclick="setSortBy('qty')">Qty</th>
+            <th>UOM</th>
+            <th>PO No.</th>
+            <th onclick="setSortBy('value')">Value</th>
+            <th>OEM / Supplier</th>
+            <th id="actions-col" style="display:none">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <span id="page-info">Showing 0 of 0</span>
+      <div class="page-btns" id="page-btns"></div>
+    </div>
+  </div>
+
+  <!-- ── CONSUME PANEL ── -->
+  <div id="panel-consume">
+    <div class="consume-layout">
+
+      <!-- Left: Consumption Form -->
+      <div class="consume-form-card">
+        <div class="consume-form-header">
+          <span class="icon">🔧</span>
+          <h3>Record Material Consumption</h3>
+        </div>
+        <div class="consume-form-body">
+          <div class="form-group">
+            <label>Mat Code *</label>
+            <input type="text" id="c-code" placeholder="Type or search mat code…" list="c-code-list" oninput="onConsumeCodeInput()" autocomplete="off"/>
+            <datalist id="c-code-list"></datalist>
+            <div class="stock-preview" id="stock-preview"></div>
+          </div>
+          <div class="form-group">
+            <label>Material Description</label>
+            <input type="text" id="c-name" placeholder="Auto-filled from code" readonly style="background:var(--surface2);cursor:default"/>
+          </div>
+          <div class="form-group">
+            <label>Plant / Store</label>
+            <input type="text" id="c-location" placeholder="Auto-filled" readonly style="background:var(--surface2);cursor:default"/>
+          </div>
+          <div class="form-group">
+            <label>Quantity to Consume *</label>
+            <input type="number" id="c-qty" placeholder="Enter quantity" min="1" oninput="onConsumeQtyInput()"/>
+          </div>
+          <div class="form-group">
+            <label>Reason for Consumption *</label>
+            <select id="c-reason">
+              <option value="">— Select reason —</option>
+              <option value="Maintenance">🔩 Maintenance</option>
+              <option value="Repair">🛠 Repair</option>
+              <option value="Production">⚙️ Production</option>
+              <option value="Testing">🧪 Testing / Inspection</option>
+              <option value="Overhaul">🔄 Overhaul</option>
+              <option value="Breakdown">⚡ Breakdown / Emergency</option>
+              <option value="Replacement">🔁 Scheduled Replacement</option>
+              <option value="Other">📝 Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Work Order / Job No. (optional)</label>
+            <input type="text" id="c-workorder" placeholder="e.g. WO-2024-001"/>
+          </div>
+          <div class="form-group">
+            <label>Remarks / Notes</label>
+            <textarea id="c-remarks" placeholder="Additional details about this consumption…"></textarea>
+          </div>
+          <div id="consume-error" style="display:none;padding:10px 12px;background:#fff0ee;border:1px solid #ffd0c8;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);margin-bottom:12px;"></div>
+          <button class="btn btn-purple" style="width:100%;padding:13px;font-size:14px" onclick="submitConsumption()">✓ Submit Consumption</button>
+        </div>
+      </div>
+
+      <!-- Right: My recent consumption log -->
+      <div class="log-card">
+        <div class="log-header">
+          <h3>My Recent Consumption</h3>
+          <div class="log-search"><input type="text" placeholder="Filter log…" oninput="renderMyLog(this.value)" id="my-log-search"/></div>
+        </div>
+        <div class="log-table-wrap">
+          <table class="log-table">
+            <thead><tr>
+              <th>Date &amp; Time</th>
+              <th>Mat Code</th>
+              <th>Description</th>
+              <th>Qty</th>
+              <th>Reason</th>
+              <th>Work Order</th>
+              <th>Remarks</th>
+            </tr></thead>
+            <tbody id="my-log-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── CONSUMPTION LOG PANEL ── -->
+  <div id="panel-log" style="display:none;padding:28px 32px;">
+    <div class="log-card">
+      <div class="log-header">
+        <h3>Full Consumption Log</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="log-search"><input type="text" placeholder="Search log…" oninput="renderFullLog(this.value)" id="full-log-search"/></div>
+          <select class="filter-select" id="log-filter-reason" onchange="renderFullLog()" style="font-size:10.5px">
+            <option value="">All Reasons</option>
+            <option>Maintenance</option><option>Repair</option><option>Production</option>
+            <option>Testing</option><option>Overhaul</option><option>Breakdown</option>
+            <option>Replacement</option><option>Other</option>
+          </select>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="exportLogCSV()">⬇ Export Log</button>
+        </div>
+      </div>
+      <!-- Log stats mini bar -->
+      <div style="padding:12px 20px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;gap:24px;flex-wrap:wrap;">
+        <div class="stat"><div class="stat-val" style="font-size:18px;color:var(--purple)" id="log-stat-total">0</div><div class="stat-lbl">Total Entries</div></div>
+        <div class="stat"><div class="stat-val" style="font-size:18px;color:var(--accent)" id="log-stat-items">0</div><div class="stat-lbl">Unique Materials</div></div>
+        <div class="stat"><div class="stat-val" style="font-size:18px;color:var(--green)" id="log-stat-users">0</div><div class="stat-lbl">Consumers</div></div>
+        <div class="stat"><div class="stat-val" style="font-size:18px;color:var(--gold)" id="log-stat-today">0</div><div class="stat-lbl">Today's Entries</div></div>
+      </div>
+      <div class="log-table-wrap" style="max-height:none">
+        <table class="log-table">
+          <thead><tr>
+            <th>Date &amp; Time</th>
+            <th>Consumed By</th>
+            <th>Mat Code</th>
+            <th>Description</th>
+            <th>Plant / Store</th>
+            <th>Qty Consumed</th>
+            <th>UOM</th>
+            <th>Reason</th>
+            <th>Work Order</th>
+            <th>Remarks</th>
+            <th id="log-del-col">Del</th>
+          </tr></thead>
+          <tbody id="full-log-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<!-- ═══ ADD/EDIT MATERIAL MODAL ═══ -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Add Material</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-form-grid">
+        <div class="form-group"><label>Mat Code *</label><input type="text" id="f-code" placeholder="e.g. 210019723"/></div>
+        <div class="form-group"><label>Material Description *</label><input type="text" id="f-name" placeholder="e.g. EXCHANGER"/></div>
+        <div class="form-group"><label>Plant</label><input type="text" id="f-plant" placeholder="e.g. 10D1" list="plant-list"/><datalist id="plant-list"></datalist></div>
+        <div class="form-group"><label>Store</label><input type="text" id="f-store" placeholder="e.g. NP08" list="store-list"/><datalist id="store-list"></datalist></div>
+        <div class="form-group"><label>Qty</label><input type="number" id="f-qty" placeholder="0" min="0"/></div>
+        <div class="form-group"><label>UOM</label><input type="text" id="f-uom" placeholder="e.g. NO, KG" list="uom-list"/><datalist id="uom-list"><option value="NO"><option value="KG"><option value="LTR"><option value="MTR"><option value="PCS"><option value="TON"><option value="BAG"><option value="BOX"></datalist></div>
+        <div class="form-group"><label>PO No.</label><input type="text" id="f-po" placeholder="e.g. 4050009526"/></div>
+        <div class="form-group"><label>Value</label><input type="text" id="f-value" placeholder="e.g. 17,13,665.80"/></div>
+        <div class="form-group full"><label>OEM / Supplier</label><input type="text" id="f-oem" placeholder="e.g. CATERPILLAR S.A.R.L" list="oem-list"/><datalist id="oem-list"></datalist></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMaterial()">Save Material</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ IMPORT MODAL ═══ -->
+<div class="modal-overlay" id="import-modal">
+  <div class="modal" style="width:820px;max-width:97vw;">
+    <div class="modal-header">
+      <div>
+        <h2 id="import-modal-title">Import CSV</h2>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim);margin-top:3px" id="import-subtitle">Upload a CSV file to bulk-import materials</div>
+      </div>
+      <button class="modal-close" onclick="closeImportModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="import-step-1">
+        <div class="drop-zone" id="drop-zone"
+          onclick="document.getElementById('csv-file-input').click()"
+          ondragover="event.preventDefault();this.style.borderColor='var(--accent)';this.style.background='var(--accent-dim)'"
+          ondragleave="this.style.borderColor='';this.style.background=''"
+          ondrop="handleDrop(event)">
+          <div style="font-size:34px;margin-bottom:10px">📂</div>
+          <div style="font-size:15px;font-weight:700;margin-bottom:5px">Drop your CSV here</div>
+          <div style="font-size:12px;color:var(--text-dim);font-family:'JetBrains Mono',monospace">or click to browse</div>
+          <input type="file" id="csv-file-input" accept=".csv" style="display:none" onchange="handleFileSelect(event)"/>
+        </div>
+        <div style="margin-top:16px;background:var(--bg);border-radius:6px;padding:14px 18px;border:1px solid var(--border)">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--text-dim);margin-bottom:8px;text-transform:uppercase">Native format (exact match):</div>
+          <code style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--accent);line-height:1.9;display:block">Mat Code, Material Description, Plant, Store, Qty, UOM, PO No., Value, OEM</code>
+          <div style="margin-top:8px;font-size:11px;color:var(--text-dim);font-family:'JetBrains Mono',monospace">ℹ Only Mat Code is required. Quoted values with Indian number format handled automatically.</div>
+        </div>
+      </div>
+      <div id="import-step-2" style="display:none">
+        <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
+          <div style="flex:1;min-width:100px;background:var(--green-dim);border:1px solid rgba(26,122,74,0.2);border-radius:6px;padding:10px 14px"><div style="font-size:20px;font-weight:800;color:var(--green)" id="import-stat-new">0</div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase">New</div></div>
+          <div style="flex:1;min-width:100px;background:var(--blue-dim);border:1px solid rgba(26,92,138,0.2);border-radius:6px;padding:10px 14px"><div style="font-size:20px;font-weight:800;color:var(--blue)" id="import-stat-dup">0</div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase">Duplicates</div></div>
+          <div style="flex:1;min-width:100px;background:var(--accent-dim);border:1px solid rgba(200,68,10,0.2);border-radius:6px;padding:10px 14px"><div style="font-size:20px;font-weight:800;color:var(--accent)" id="import-stat-err">0</div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase">Skipped</div></div>
+          <div style="display:flex;align-items:center;gap:8px;padding:0 4px">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim)">Duplicates:</span>
+            <select id="dup-strategy" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--surface);color:var(--text);cursor:pointer" onchange="refreshImportPreview()">
+              <option value="skip">Skip</option><option value="overwrite">Overwrite</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto;border:1px solid var(--border);border-radius:6px;max-height:280px;overflow-y:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+            <thead style="position:sticky;top:0"><tr style="background:var(--text);color:white">
+              <th style="padding:8px 10px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap">Status</th>
+              <th style="padding:8px 10px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase">Code</th>
+              <th style="padding:8px 10px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase">Description</th>
+              <th style="padding:8px 10px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase">Plant</th>
+              <th style="padding:8px 10px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase">Store</th>
+              <th style="padding:8px 10px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase">Qty</th>
+              <th style="padding:8px 10px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase">Value</th>
+              <th style="padding:8px 10px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase">OEM</th>
+            </tr></thead>
+            <tbody id="import-preview-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeImportModal()">Cancel</button>
+      <button class="btn btn-primary" id="import-confirm-btn" onclick="confirmImport()" style="display:none">⬆ Import Materials</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  CREDENTIALS
+// ══════════════════════════════════════════
+const CREDENTIALS = {
+  admin:    { pass:'admin123', role:'admin'    },
+  editor:   { pass:'edit123',  role:'editor'   },
+  viewer:   { pass:'view123',  role:'viewer'   },
+  consumer: { pass:'use123',   role:'consumer' },
+};
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let currentRole = 'admin', currentUser = '';
+let materials = [];
+let consumptionLog = [];  // [{id, ts, by, code, name, plant, store, qty, uom, reason, workorder, remarks}]
+let editingId = null, currentPage = 1;
+const PER_PAGE = 20;
+let sortBy = 'code', sortDir = 1;
+let parsedImportRows = [];
+const MAT_KEY = 'matbase-v2-materials';
+const LOG_KEY = 'matbase-v2-consumptionlog';
+
+// ══════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════
+async function loadAll() {
+  try {
+    const mr = await window.storage.get(MAT_KEY, true);
+    if (mr && mr.value) materials = JSON.parse(mr.value);
+    else { materials = getSampleData(); await saveToStorage(); }
+  } catch(e) { materials = getSampleData(); }
+  try {
+    const lr = await window.storage.get(LOG_KEY, true);
+    if (lr && lr.value) consumptionLog = JSON.parse(lr.value);
+  } catch(e) { consumptionLog = []; }
+}
+async function saveToStorage() {
+  try { await window.storage.set(MAT_KEY, JSON.stringify(materials), true); } catch(e){}
+}
+async function saveLog() {
+  try { await window.storage.set(LOG_KEY, JSON.stringify(consumptionLog), true); } catch(e){}
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function getSampleData() {
+  return [
+    {id:uid(),code:'210019723',name:'EXCHANGER',plant:'10D1',store:'NP08',qty:1,uom:'NO',po:'4050009526',value:'17,13,665.80',oem:'CATERPILLAR S.A.R.L'},
+    {id:uid(),code:'210021918',name:'INJECTOR',plant:'10D1',store:'NP08',qty:17,uom:'NO',po:'4050010268',value:'24,19,109.86',oem:'GMMCO SINGAPORE PTE LTD'},
+    {id:uid(),code:'210006170',name:'REGULATOR AFT',plant:'10D1',store:'NP02',qty:21,uom:'NO',po:'4050010268',value:'2,28,211.83',oem:'GMMCO SINGAPORE PTE LTD'},
+    {id:uid(),code:'211100241',name:'INSERT',plant:'10D1',store:'NP02',qty:120,uom:'NO',po:'4050010391',value:'2,73,108.00',oem:'GMMCO SINGAPORE PTE LTD'},
+    {id:uid(),code:'210020584',name:'SENSOR EX TEMP',plant:'10D1',store:'NP08',qty:2,uom:'NO',po:'4050011206',value:'1,01,100.52',oem:'GMMCO SINGAPORE PTE LTD'},
+    {id:uid(),code:'210014653',name:'CYLINDER HEAD GROUP',plant:'10D1',store:'NP08',qty:6,uom:'NO',po:'4050012044',value:'7,41,760.50',oem:'GMMCO SINGAPORE PTE LTD'},
+    {id:uid(),code:'211559702',name:'GEAR',plant:'10D1',store:'NP08',qty:6,uom:'NO',po:'4050012758',value:'1,72,321.92',oem:'GMMCO SINGAPORE PTE LTD'},
+  ];
+}
+
+// ══════════════════════════════════════════
+//  LOGIN / LOGOUT
+// ══════════════════════════════════════════
+function selectRole(r) {
+  currentRole = r;
+  document.querySelectorAll('.role-btn').forEach(b => {
+    const label = b.textContent.toLowerCase();
+    b.classList.toggle('active', label.includes(r));
+  });
+}
+
+function doLogin() {
+  const user = document.getElementById('login-user').value.trim().toLowerCase();
+  const pass = document.getElementById('login-pass').value;
+  const cred = CREDENTIALS[user];
+  const err  = document.getElementById('login-error');
+  if (!cred || cred.pass !== pass) { err.style.display='block'; return; }
+  err.style.display = 'none';
+  currentUser = user; currentRole = cred.role;
+  document.getElementById('role-badge').textContent = currentRole;
+  document.getElementById('role-badge').className   = 'role-badge ' + currentRole;
+  document.getElementById('username-display').textContent = user;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  applyRoleUI();
+  switchTab(currentRole === 'consumer' ? 'consume' : 'inventory');
+}
+
+function doLogout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+}
+
+function applyRoleUI() {
+  const isAdmin   = currentRole === 'admin';
+  const canEdit   = isAdmin || currentRole === 'editor';
+  const isCons    = currentRole === 'consumer';
+
+  document.getElementById('add-btn').style.display    = canEdit ? '' : 'none';
+  document.getElementById('import-btn').style.display = canEdit ? '' : 'none';
+  document.getElementById('actions-col').style.display = canEdit ? '' : 'none';
+
+  // Nav tabs visibility
+  document.getElementById('tab-consume').style.display   = isCons ? '' : 'none';
+  document.getElementById('tab-log').style.display       = '';  // all roles can see log
+
+  // Log delete col only for admin
+  const ldc = document.getElementById('log-del-col');
+  if(ldc) ldc.style.display = isAdmin ? '' : 'none';
+
+  // Populate consume datalist
+  if (isCons) populateConsumeDatalist();
+}
+
+// ══════════════════════════════════════════
+//  TAB SWITCHING
+// ══════════════════════════════════════════
+function switchTab(tab) {
+  ['inventory','consume','log'].forEach(t => {
+    const p = document.getElementById('panel-' + t);
+    const b = document.getElementById('tab-' + t);
+    if (p) p.style.display = 'none';
+    if (b) b.classList.remove('active');
+  });
+  const panel = document.getElementById('panel-' + tab);
+  const btn   = document.getElementById('tab-' + tab);
+  if (panel) panel.style.display = tab === 'inventory' ? 'block' : 'block';
+  if (btn)   btn.classList.add('active');
+  if (tab === 'inventory') renderTable();
+  if (tab === 'consume')   { renderMyLog(); populateConsumeDatalist(); }
+  if (tab === 'log')       renderFullLog();
+}
+
+// ══════════════════════════════════════════
+//  INVENTORY TABLE
+// ══════════════════════════════════════════
+function parseValueNum(v) { return parseFloat(String(v||'').replace(/,/g,''))||0; }
+
+function getFiltered() {
+  const q  = document.getElementById('search-input').value.toLowerCase();
+  const pl = document.getElementById('filter-plant').value;
+  const st = document.getElementById('filter-store').value;
+  return materials.filter(m => {
+    const hit = !q || [m.code,m.name,m.oem,m.plant,m.store,m.po].some(v=>v&&String(v).toLowerCase().includes(q));
+    return hit && (!pl||m.plant===pl) && (!st||m.store===st);
+  }).sort((a,b)=>{
+    if(sortBy==='qty')   return((a.qty||0)-(b.qty||0))*sortDir;
+    if(sortBy==='value') return(parseValueNum(a.value)-parseValueNum(b.value))*sortDir;
+    const k={code:'code',name:'name',plant:'plant'}[sortBy]||'code';
+    return String(a[k]||'').localeCompare(String(b[k]||''))*sortDir;
+  });
+}
+
+function renderTable() {
+  const filtered=getFiltered(), total=filtered.length;
+  const totalPages=Math.max(1,Math.ceil(total/PER_PAGE));
+  if(currentPage>totalPages)currentPage=totalPages;
+  const start=(currentPage-1)*PER_PAGE;
+  const page=filtered.slice(start,start+PER_PAGE);
+  const canEdit=currentRole==='admin'||currentRole==='editor';
+  const canDel =currentRole==='admin';
+
+  const plants=[...new Set(materials.map(m=>m.plant).filter(Boolean))].sort();
+  const stores=[...new Set(materials.map(m=>m.store).filter(Boolean))].sort();
+  const oems  =[...new Set(materials.map(m=>m.oem).filter(Boolean))].sort();
+
+  const fp=document.getElementById('filter-plant'),curP=fp.value;
+  fp.innerHTML='<option value="">All Plants</option>'+plants.map(p=>`<option${p===curP?' selected':''}>${p}</option>`).join('');
+  const fs=document.getElementById('filter-store'),curS=fs.value;
+  fs.innerHTML='<option value="">All Stores</option>'+stores.map(s=>`<option${s===curS?' selected':''}>${s}</option>`).join('');
+  document.getElementById('plant-list').innerHTML=plants.map(p=>`<option value="${p}">`).join('');
+  document.getElementById('store-list').innerHTML=stores.map(s=>`<option value="${s}">`).join('');
+  document.getElementById('oem-list').innerHTML  =oems.map(o=>`<option value="${esc(o)}">`).join('');
+
+  const totalVal=materials.reduce((s,m)=>s+parseValueNum(m.value),0);
+  document.getElementById('stat-total').textContent =materials.length;
+  document.getElementById('stat-plants').textContent=plants.length;
+  document.getElementById('stat-oems').textContent  =oems.length;
+  document.getElementById('stat-value').textContent =totalVal>0?'₹'+totalVal.toLocaleString('en-IN',{maximumFractionDigits:0}):'—';
+  document.getElementById('stat-low').textContent   =materials.filter(m=>(m.qty||0)<=5).length;
+
+  const tbody=document.getElementById('table-body');
+  if(!page.length){
+    tbody.innerHTML=`<tr><td colspan="10"><div class="empty-state"><div class="icon">🔩</div><h3>No materials found</h3><p>Adjust filters or import a CSV.</p></div></td></tr>`;
+  } else {
+    tbody.innerHTML=page.map((m,i)=>`
+      <tr style="animation-delay:${i*0.025}s">
+        <td><span class="mat-code">${esc(m.code)}</span></td>
+        <td><strong style="font-size:12.5px">${esc(m.name)}</strong></td>
+        <td><span class="plant-tag">${esc(m.plant||'—')}</span></td>
+        <td><span class="store-tag">${esc(m.store||'—')}</span></td>
+        <td><span class="qty-cell" style="color:${(m.qty||0)<=5?'var(--accent)':((m.qty||0)<=15?'var(--gold)':'var(--text)')}">${m.qty??'—'}${(m.qty||0)<=5?'&nbsp;⚠':''}${(m.qty||0)===0?'&nbsp;<span style="font-family:JetBrains Mono,monospace;font-size:9px;background:var(--accent-dim);color:var(--accent);padding:1px 5px;border-radius:2px">OUT</span>':''}</span></td>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim)">${esc(m.uom||'—')}</td>
+        <td><span class="po-code">${esc(m.po||'—')}</span></td>
+        <td><span class="value-cell">${m.value?'₹'+esc(m.value):'—'}</span></td>
+        <td style="font-size:11.5px;color:var(--text-dim);max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(m.oem)}">${esc(m.oem||'—')}</td>
+        <td><div class="action-btns">
+          ${canEdit?`<button class="btn btn-sm btn-edit" onclick="openModal('${m.id}')">Edit</button>`:''}
+          ${canDel ?`<button class="btn btn-sm btn-danger" onclick="deleteMaterial('${m.id}')">Del</button>`:''}
+        </div></td>
+      </tr>`).join('');
+  }
+
+  if(!canEdit){
+    document.getElementById('actions-col').style.display='none';
+    tbody.querySelectorAll('td:last-child').forEach(c=>c.style.display='none');
+  }
+
+  document.getElementById('page-info').textContent=total===0?'No results':`Showing ${start+1}–${Math.min(start+PER_PAGE,total)} of ${total}`;
+  const pb=document.getElementById('page-btns');pb.innerHTML='';
+  for(let p=1;p<=totalPages;p++){const b=document.createElement('button');b.className='page-btn'+(p===currentPage?' active':'');b.textContent=p;b.onclick=()=>{currentPage=p;renderTable()};pb.appendChild(b);}
+}
+
+function setSortBy(col){if(sortBy===col)sortDir*=-1;else{sortBy=col;sortDir=1;}document.getElementById('sort-by').value=col;renderTable();}
+function esc(s){if(s==null)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ══════════════════════════════════════════
+//  MATERIAL MODAL (add/edit)
+// ══════════════════════════════════════════
+function openModal(id=null){
+  editingId=id;
+  document.getElementById('modal-title').textContent=id?'Edit Material':'Add Material';
+  const fields=['code','name','plant','store','qty','uom','po','value','oem'];
+  if(id){const m=materials.find(x=>x.id===id);if(!m)return;fields.forEach(f=>document.getElementById('f-'+f).value=m[f]??'');}
+  else fields.forEach(f=>document.getElementById('f-'+f).value='');
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');editingId=null;}
+
+async function saveMaterial(){
+  const code=document.getElementById('f-code').value.trim();
+  if(!code){showToast('⚠ Mat Code is required.');return;}
+  const plant=document.getElementById('f-plant').value.trim();
+  const store=document.getElementById('f-store').value.trim();
+  const dup=materials.find(m=>m.code===code&&m.plant===plant&&m.store===store&&m.id!==editingId);
+  if(dup){showToast('⚠ This Code + Plant + Store combo already exists!');return;}
+  const mat={id:editingId||uid(),code,name:document.getElementById('f-name').value.trim(),plant,store,
+    qty:parseFloat(document.getElementById('f-qty').value)||0,
+    uom:document.getElementById('f-uom').value.trim(),po:document.getElementById('f-po').value.trim(),
+    value:document.getElementById('f-value').value.trim(),oem:document.getElementById('f-oem').value.trim()};
+  if(editingId){materials[materials.findIndex(m=>m.id===editingId)]=mat;showToast('✓ Material updated.');}
+  else{materials.push(mat);showToast('✓ Material added.');}
+  await saveToStorage();closeModal();renderTable();
+  populateConsumeDatalist();
+}
+
+async function deleteMaterial(id){
+  if(!confirm('Delete this record?'))return;
+  materials=materials.filter(m=>m.id!==id);
+  await saveToStorage();renderTable();showToast('✓ Deleted.');
+}
+
+// ══════════════════════════════════════════
+//  CONSUME PANEL
+// ══════════════════════════════════════════
+function populateConsumeDatalist() {
+  const dl = document.getElementById('c-code-list');
+  if (!dl) return;
+  dl.innerHTML = materials.map(m => `<option value="${esc(m.code)}" label="${esc(m.name)} | ${m.plant||''} ${m.store||''}">`).join('');
+}
+
+function onConsumeCodeInput() {
+  const code = document.getElementById('c-code').value.trim();
+  const preview = document.getElementById('stock-preview');
+  const nameEl  = document.getElementById('c-name');
+  const locEl   = document.getElementById('c-location');
+
+  // Find exact match
+  const m = materials.find(x => x.code === code);
+  if (m) {
+    nameEl.value = m.name || '';
+    locEl.value  = [m.plant, m.store].filter(Boolean).join(' / ') || '—';
+    const qty = m.qty || 0;
+    const cls = qty <= 0 ? 'out' : qty <= 5 ? 'low' : 'ok';
+    const label = qty <= 0 ? '❌ OUT OF STOCK' : qty <= 5 ? '⚠ Low stock' : '✓ Available';
+    preview.className = 'stock-preview visible';
+    preview.innerHTML = `Current stock: <span class="avail ${cls}">${qty} ${esc(m.uom||'')} — ${label}</span>`;
+  } else {
+    nameEl.value = ''; locEl.value = '';
+    preview.className = 'stock-preview';
+  }
+  clearConsumeError();
+}
+
+function onConsumeQtyInput() {
+  const code = document.getElementById('c-code').value.trim();
+  const qty  = parseFloat(document.getElementById('c-qty').value) || 0;
+  const m = materials.find(x => x.code === code);
+  if (!m || qty <= 0) return;
+  const errEl = document.getElementById('consume-error');
+  if (qty > (m.qty || 0)) {
+    errEl.style.display = 'block';
+    errEl.textContent = `⚠ Requested qty (${qty}) exceeds available stock (${m.qty||0} ${m.uom||''}).`;
+  } else {
+    errEl.style.display = 'none';
+  }
+}
+
+function clearConsumeError() {
+  document.getElementById('consume-error').style.display = 'none';
+}
+
+async function submitConsumption() {
+  const code     = document.getElementById('c-code').value.trim();
+  const qtyRaw   = document.getElementById('c-qty').value;
+  const reason   = document.getElementById('c-reason').value;
+  const workorder= document.getElementById('c-workorder').value.trim();
+  const remarks  = document.getElementById('c-remarks').value.trim();
+  const errEl    = document.getElementById('consume-error');
+
+  errEl.style.display = 'none';
+
+  if (!code)   { showConsumeError('Mat Code is required.'); return; }
+  if (!qtyRaw || parseFloat(qtyRaw) <= 0) { showConsumeError('Please enter a valid quantity.'); return; }
+  if (!reason) { showConsumeError('Please select a reason for consumption.'); return; }
+
+  const qty = parseFloat(qtyRaw);
+  const m   = materials.find(x => x.code === code);
+
+  if (!m) { showConsumeError(`Mat Code "${code}" not found in inventory.`); return; }
+  if (qty > (m.qty || 0)) {
+    showConsumeError(`Requested qty (${qty}) exceeds available stock (${m.qty||0} ${m.uom||''}).`);
+    return;
+  }
+
+  // Deduct from inventory
+  const idx = materials.findIndex(x => x.id === m.id);
+  materials[idx] = { ...m, qty: (m.qty || 0) - qty };
+
+  // Add to log
+  const entry = {
+    id: uid(),
+    ts: new Date().toISOString(),
+    by: currentUser,
+    code: m.code,
+    name: m.name,
+    plant: m.plant,
+    store: m.store,
+    qty,
+    uom: m.uom,
+    reason,
+    workorder,
+    remarks,
+  };
+  consumptionLog.unshift(entry); // newest first
+
+  await saveToStorage();
+  await saveLog();
+
+  // Reset form
+  ['c-code','c-name','c-location','c-qty','c-workorder','c-remarks'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('c-reason').value = '';
+  document.getElementById('stock-preview').className = 'stock-preview';
+
+  showToast(`✓ Consumed ${qty} ${m.uom||''} of ${m.name}. Remaining: ${materials[idx].qty}`);
+
+  // Alert if low stock after consumption
+  if (materials[idx].qty <= 5) {
+    setTimeout(() => showToast(`⚠ Low stock alert: ${m.name} has only ${materials[idx].qty} left!`), 3500);
+  }
+
+  renderMyLog();
+}
+
+function showConsumeError(msg) {
+  const errEl = document.getElementById('consume-error');
+  errEl.style.display = 'block';
+  errEl.textContent = '⚠ ' + msg;
+}
+
+// ══════════════════════════════════════════
+//  CONSUMPTION LOG RENDERING
+// ══════════════════════════════════════════
+const REASON_CLASS = {
+  Maintenance:'maintenance', Repair:'repair', Production:'production',
+  Testing:'testing', Overhaul:'maintenance', Breakdown:'repair',
+  Replacement:'production', Other:'other',
+};
+
+function reasonPill(r) {
+  const cls = REASON_CLASS[r] || 'other';
+  return `<span class="reason-pill reason-${cls}">${esc(r||'—')}</span>`;
+}
+
+function fmtDate(iso) {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) + ' '
+         + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  } catch(e) { return iso||'—'; }
+}
+
+function renderMyLog(q='') {
+  const query = (q || document.getElementById('my-log-search')?.value || '').toLowerCase();
+  const myEntries = consumptionLog.filter(e =>
+    e.by === currentUser &&
+    (!query || [e.code,e.name,e.reason,e.workorder,e.remarks].some(v=>v&&String(v).toLowerCase().includes(query)))
+  );
+  const tbody = document.getElementById('my-log-body');
+  if (!myEntries.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:12px">No consumption entries yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = myEntries.slice(0,50).map((e,i)=>`
+    <tr style="animation-delay:${i*0.02}s">
+      <td style="white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim)">${fmtDate(e.ts)}</td>
+      <td><span class="mat-code">${esc(e.code)}</span></td>
+      <td style="font-weight:600">${esc(e.name)}</td>
+      <td><span class="consumed-qty">−${e.qty}</span> <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim)">${esc(e.uom||'')}</span></td>
+      <td>${reasonPill(e.reason)}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim)">${esc(e.workorder||'—')}</td>
+      <td style="color:var(--text-dim);font-size:11.5px;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(e.remarks)}">${esc(e.remarks||'—')}</td>
+    </tr>`).join('');
+}
+
+function renderFullLog(q) {
+  const query = (typeof q==='string' ? q : document.getElementById('full-log-search')?.value || '').toLowerCase();
+  const filterReason = document.getElementById('log-filter-reason')?.value || '';
+  const isAdmin = currentRole === 'admin';
+
+  const entries = consumptionLog.filter(e =>
+    (!filterReason || e.reason === filterReason) &&
+    (!query || [e.code,e.name,e.reason,e.by,e.workorder,e.remarks,e.plant,e.store].some(v=>v&&String(v).toLowerCase().includes(query)))
+  );
+
+  // Stats
+  const today = new Date().toDateString();
+  document.getElementById('log-stat-total').textContent = entries.length;
+  document.getElementById('log-stat-items').textContent = [...new Set(entries.map(e=>e.code))].length;
+  document.getElementById('log-stat-users').textContent = [...new Set(entries.map(e=>e.by))].length;
+  document.getElementById('log-stat-today').textContent = entries.filter(e=>new Date(e.ts).toDateString()===today).length;
+
+  const tbody = document.getElementById('full-log-body');
+  const delCol = document.getElementById('log-del-col');
+  if (delCol) delCol.style.display = isAdmin ? '' : 'none';
+
+  if (!entries.length) {
+    tbody.innerHTML=`<tr><td colspan="11" style="text-align:center;padding:48px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:12px">No consumption entries found.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = entries.map((e,i)=>`
+    <tr style="animation-delay:${i*0.015}s">
+      <td style="white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim)">${fmtDate(e.ts)}</td>
+      <td><span class="consumed-by">${esc(e.by)}</span></td>
+      <td><span class="mat-code">${esc(e.code)}</span></td>
+      <td style="font-weight:600;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(e.name)}">${esc(e.name)}</td>
+      <td><span class="plant-tag">${esc(e.plant||'—')}</span> <span class="store-tag">${esc(e.store||'—')}</span></td>
+      <td><span class="consumed-qty">−${e.qty}</span></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim)">${esc(e.uom||'')}</td>
+      <td>${reasonPill(e.reason)}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim)">${esc(e.workorder||'—')}</td>
+      <td style="color:var(--text-dim);font-size:11.5px;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(e.remarks)}">${esc(e.remarks||'—')}</td>
+      <td>${isAdmin?`<button class="btn btn-sm btn-danger" onclick="deleteLogEntry('${e.id}')">✕</button>`:''}</td>
+    </tr>`).join('');
+}
+
+async function deleteLogEntry(id) {
+  if (!confirm('Remove this log entry?')) return;
+  consumptionLog = consumptionLog.filter(e => e.id !== id);
+  await saveLog();
+  renderFullLog();
+  showToast('✓ Log entry removed.');
+}
+
+// ══════════════════════════════════════════
+//  EXPORT
+// ══════════════════════════════════════════
+function exportCSV() {
+  const headers=['Mat Code','Material Description','Plant','Store','Qty','UOM','PO No.','Value','OEM'];
+  const rows=getFiltered().map(m=>[m.code,m.name,m.plant,m.store,m.qty,m.uom,m.po,m.value,m.oem].map(v=>`"${(v==null?'':String(v)).replace(/"/g,'""')}"`));
+  const csv=[headers.join(','),...rows.map(r=>r.join(','))].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='materials_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click(); showToast('⬇ Inventory exported.');
+}
+
+function exportLogCSV() {
+  const query = document.getElementById('full-log-search')?.value?.toLowerCase()||'';
+  const filterReason = document.getElementById('log-filter-reason')?.value||'';
+  const entries = consumptionLog.filter(e =>
+    (!filterReason||e.reason===filterReason)&&
+    (!query||[e.code,e.name,e.reason,e.by,e.workorder,e.remarks].some(v=>v&&String(v).toLowerCase().includes(query)))
+  );
+  const headers=['Date/Time','Consumed By','Mat Code','Description','Plant','Store','Qty','UOM','Reason','Work Order','Remarks'];
+  const rows=entries.map(e=>[fmtDate(e.ts),e.by,e.code,e.name,e.plant,e.store,e.qty,e.uom,e.reason,e.workorder,e.remarks].map(v=>`"${(v==null?'':String(v)).replace(/"/g,'""')}"`));
+  const csv=[headers.join(','),...rows.map(r=>r.join(','))].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='consumption_log_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click(); showToast('⬇ Log exported.');
+}
+
+// ══════════════════════════════════════════
+//  IMPORT CSV
+// ══════════════════════════════════════════
+function openImportModal(){
+  parsedImportRows=[];
+  document.getElementById('import-step-1').style.display='';
+  document.getElementById('import-step-2').style.display='none';
+  document.getElementById('import-confirm-btn').style.display='none';
+  document.getElementById('import-subtitle').textContent='Upload a CSV file to bulk-import materials';
+  document.getElementById('import-modal-title').textContent='Import CSV';
+  document.getElementById('csv-file-input').value='';
+  const dz=document.getElementById('drop-zone');dz.style.borderColor='';dz.style.background='';
+  document.getElementById('import-modal').classList.add('open');
+}
+function closeImportModal(){document.getElementById('import-modal').classList.remove('open');parsedImportRows=[];}
+function handleDrop(e){e.preventDefault();const dz=document.getElementById('drop-zone');dz.style.borderColor='';dz.style.background='';if(e.dataTransfer.files[0])processCSVFile(e.dataTransfer.files[0]);}
+function handleFileSelect(e){if(e.target.files[0])processCSVFile(e.target.files[0]);}
+
+function processCSVFile(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      let text=e.target.result.replace(/^\uFEFF/,'');
+      parsedImportRows=parseCSV(text);
+      if(!parsedImportRows.length){showToast('⚠ No valid rows found.');return;}
+      document.getElementById('import-modal-title').textContent='Import — '+file.name;
+      document.getElementById('import-step-1').style.display='none';
+      document.getElementById('import-step-2').style.display='';
+      document.getElementById('import-confirm-btn').style.display='';
+      refreshImportPreview();
+    }catch(err){showToast('⚠ Could not parse CSV.');console.error(err);}
+  };
+  reader.readAsText(file,'UTF-8');
+}
+
+function parseLine(line){
+  const cols=[];let cur='',inQ=false;
+  for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}else if(ch===','&&!inQ){cols.push(cur.trim());cur='';}else cur+=ch;}
+  cols.push(cur.trim());return cols;
+}
+
+function parseCSV(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<2)return[];
+  const rawH=parseLine(lines[0]).map(h=>h.toLowerCase().replace(/[\s._\-/().,'#]/g,''));
+  const alias={matcode:'code',materialcode:'code',code:'code',itemcode:'code',partno:'code',partcode:'code',part:'code',materialdescription:'name',description:'name',name:'name',itemname:'name',materialname:'name',materialdesc:'name',desc:'name',itemdescription:'name',plant:'plant',plantcode:'plant',store:'store',storecode:'store',location:'store',bin:'store',qty:'qty',quantity:'qty',stock:'qty',qtystock:'qty',balance:'qty',qtyonhand:'qty',uom:'uom',unit:'uom',unitofmeasure:'uom',unitofmeasurement:'uom',pono:'po',ponumber:'po',purchaseorder:'po',po:'po',orderno:'po',value:'value',amount:'value',totalvalue:'value',unitprice:'value',price:'value',linevalue:'value',oem:'oem',supplier:'oem',vendor:'oem',oemsupplier:'oem',manufacturer:'oem',make:'oem',brand:'oem'};
+  const colMap=rawH.map(h=>alias[h]||null);
+  return lines.slice(1).map(line=>{
+    const cols=parseLine(line);
+    if(cols.every(c=>!c))return null;
+    const row={};
+    colMap.forEach((key,i)=>{if(key)row[key]=(cols[i]||'').trim();});
+    if(!row.code)return null;
+    return row;
+  }).filter(Boolean);
+}
+
+function refreshImportPreview(){
+  const strategy=document.getElementById('dup-strategy').value;
+  const existKeys=new Set(materials.map(m=>`${m.code}|${m.plant||''}|${m.store||''}`));
+  let nNew=0,nDup=0,nErr=0;
+  const rows=parsedImportRows.slice(0,60).map(row=>{
+    const key=`${row.code}|${row.plant||''}|${row.store||''}`;
+    const isDup=existKeys.has(key);
+    let status,ss;
+    if(isDup){nDup++;if(strategy==='overwrite'){status='↺ Overwrite';ss='color:var(--blue);background:var(--blue-dim)';}else{status='— Skip';ss='color:var(--text-dim);background:var(--surface2)';}}
+    else{nNew++;status='✓ New';ss='color:var(--green);background:var(--green-dim)';}
+    return `<tr style="border-bottom:1px solid var(--border)"><td style="padding:6px 10px;white-space:nowrap"><span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;padding:2px 6px;border-radius:2px;${ss}">${status}</span></td><td style="padding:6px 10px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent)">${esc(row.code)}</td><td style="padding:6px 10px;font-weight:600;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(row.name||'—')}</td><td style="padding:6px 10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--blue)">${esc(row.plant||'')}</td><td style="padding:6px 10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim)">${esc(row.store||'')}</td><td style="padding:6px 10px">${esc(row.qty||'')}</td><td style="padding:6px 10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--green)">${row.value?'₹'+esc(row.value):''}</td><td style="padding:6px 10px;font-size:11px;color:var(--text-dim);max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(row.oem||'')}</td></tr>`;
+  });
+  parsedImportRows.slice(60).forEach(row=>{const key=`${row.code}|${row.plant||''}|${row.store||''}`;if(existKeys.has(key))nDup++;else nNew++;});
+  document.getElementById('import-stat-new').textContent=nNew;
+  document.getElementById('import-stat-dup').textContent=nDup;
+  document.getElementById('import-stat-err').textContent=nErr;
+  document.getElementById('import-preview-body').innerHTML=rows.join('');
+  const importable=nNew+(strategy==='overwrite'?nDup:0);
+  document.getElementById('import-subtitle').textContent=`${parsedImportRows.length} rows detected — ${importable} will be imported`;
+  document.getElementById('import-confirm-btn').textContent=`⬆ Import ${importable} Material${importable!==1?'s':''}`;
+}
+
+async function confirmImport(){
+  const strategy=document.getElementById('dup-strategy').value;
+  const existMap=new Map(materials.map(m=>[`${m.code}|${m.plant||''}|${m.store||''}`,m.id]));
+  let added=0,updated=0,skipped=0;
+  for(const row of parsedImportRows){
+    const key=`${row.code}|${row.plant||''}|${row.store||''}`;
+    const isDup=existMap.has(key);
+    const mat={id:isDup?existMap.get(key):uid(),code:row.code,name:row.name||'',plant:row.plant||'',store:row.store||'',qty:parseFloat(String(row.qty||'').replace(/,/g,''))||0,uom:row.uom||'',po:row.po||'',value:row.value||'',oem:row.oem||''};
+    if(isDup){if(strategy==='overwrite'){materials[materials.findIndex(m=>m.id===mat.id)]=mat;updated++;}else skipped++;}
+    else{materials.push(mat);added++;}
+  }
+  await saveToStorage();closeImportModal();renderTable();populateConsumeDatalist();
+  showToast(`✓ ${added} added, ${updated} updated, ${skipped} skipped.`);
+}
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+(window.storage?loadAll():Promise.resolve(materials=getSampleData())).then(()=>{});
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+document.getElementById('import-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeImportModal();});
+</script>
+</body>
+</html>
